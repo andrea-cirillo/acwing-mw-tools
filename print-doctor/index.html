@@ -65,6 +65,7 @@ pre{background:var(--panel);border-radius:8px;padding:12px;overflow-x:auto;font-
 .drop{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px}
 .drop input[type=file]{min-height:44px;padding:8px}
 .foot{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.foot a{color:var(--slate)}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.side{position:static}}
 @media(prefers-reduced-motion:no-preference){.zone{transition:fill .35s}}
 </style>
@@ -179,7 +180,7 @@ pre{background:var(--panel);border-radius:8px;padding:12px;overflow-x:auto;font-
     </fieldset>
   </form>
 </main>
-<footer class="band foot"><span data-i="foot">Print Doctor Tuner works offline in your browser; nothing is sent anywhere. Rules: conservative steps (75 % of the measured error, rounded to 0.05 mm), implausible readings are set aside, at most two changes per round.</span></footer>
+<footer class="band foot"><span data-i="foot">Print Doctor Tuner works offline in your browser; nothing is sent anywhere. Rules: conservative steps (75 % of the measured error, rounded to 0.05 mm), implausible readings are set aside, at most two changes per round.</span> <a href="../" data-i="more">More ACwing tools</a></footer>
 
 <script>
 {
@@ -220,6 +221,7 @@ en: {title: "Print Doctor Tuner", nBridges: "Rate every bridge: if a shorter one
   mCheck: "next test print (test overrides)", mDaily: "everyday printing", copy: "Copy preset JSON", download: "Download .json", copyRep: "Copy report", clear: "Clear all", loadSample: "Load sample",
   nImport: "In Bambu Studio: File → Import → Import Configs…, choose the .json (or save the copied text as a .json file first). Change one round at a time, reprint, measure again.",
   foot: "Print Doctor Tuner works offline in your browser; nothing is sent anywhere. Rules: conservative steps (75 % of the measured error, rounded to 0.05 mm), implausible readings are set aside, at most two changes per round.",
+  more: "More ACwing tools",
   eX: "Block X", eY: "Block Y", hole: "Hole Ø{d}", none: "none", kShrink: "Shrinkage", kOffset: "Contour offset / side", kHole: "Hole error / radius", kSag: "Bridge sag",
   upLbl: "Profile used to print the plate you measured (optional): Bambu Studio project .3mf or process preset .json", upClear: "Forget loaded profile", upOk: "Loaded {n}: hole {h}, contour {c}, elephant foot {e}, bridge flow {b}. Based on {i}.", upErr: "Can't read this file: use a project .3mf saved by Bambu Studio or a process preset .json.", upNote3mf: "From a project only these four values and the parent preset are used; your other project settings stay in your project.", copied: "Copied.", saved: "Saved.", copyFail: "Copy blocked here: select the text below and copy it.", dlFail: "Downloads are blocked in this viewer: use Copy instead.", nothing: "Nothing yet.",
   rFirstGaps: "First layer has gaps", rFirstGapsP: "Clean the plate (dish soap), check the selected plate type, keep bed levelling on. Don't raise flow for this.",
@@ -259,6 +261,7 @@ it: {title: "Print Doctor Tuner", nBridges: "Valuta ogni ponte: se uno più cort
   mCheck: "prossima stampa di prova (impostazioni del test)", mDaily: "stampa di tutti i giorni", copy: "Copia JSON del preset", download: "Scarica .json", copyRep: "Copia resoconto", clear: "Svuota tutto", loadSample: "Carica esempio",
   nImport: "In Bambu Studio: File → Importa → Importa configurazioni…, scegli il .json (oppure salva prima il testo copiato come file .json). Un giro alla volta: ristampa e rimisura.",
   foot: "Print Doctor Tuner funziona offline nel browser; non invia nulla. Regole: passi prudenti (75 % dell'errore misurato, arrotondato a 0,05 mm), le letture impossibili vengono escluse, al massimo due modifiche per giro.",
+  more: "Altri strumenti ACwing",
   eX: "Blocco X", eY: "Blocco Y", hole: "Foro Ø{d}", none: "nessuno", kShrink: "Ritiro", kOffset: "Scostamento contorni / lato", kHole: "Errore fori / raggio", kSag: "Cedimento ponte",
   upLbl: "Profilo con cui hai stampato la piastra misurata (facoltativo): progetto .3mf di Bambu Studio o preset di processo .json", upClear: "Dimentica il profilo caricato", upOk: "Caricato {n}: fori {h}, contorni {c}, zampa d'elefante {e}, portata ponti {b}. Basato su {i}.", upErr: "Non riesco a leggere il file: usa un progetto .3mf salvato da Bambu Studio o un preset di processo .json.", upNote3mf: "Da un progetto uso solo questi quattro valori e il preset di partenza; le altre impostazioni restano nel tuo progetto.", copied: "Copiato.", saved: "Salvato.", copyFail: "Copia bloccata qui: seleziona il testo sotto e copialo.", dlFail: "Download bloccati in questo visualizzatore: usa Copia.", nothing: "Ancora niente.",
   rFirstGaps: "Primo strato con fessure", rFirstGapsP: "Pulisci il piatto (sapone per piatti), controlla il tipo di piatto selezionato, lascia attiva la livellazione. Non alzare il flusso.",
