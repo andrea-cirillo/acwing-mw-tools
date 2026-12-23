@@ -1,6 +1,6 @@
 /**
- * @file rosetta.js
- * @brief Parametric split pipe rosette (ACwing "Rosetta copritubo").
+ * @file rosette.js
+ * @brief Parametric split pipe rosette (ACwing pipe rosette).
  *
  * Pure geometry module: no DOM, no rendering. It receives an initialised
  * manifold-3d module and a parameter object and returns a closed, printable
@@ -426,7 +426,7 @@ function dropSpecks(M, body, minVol) {
  * @return {{manifold:object|null, params:object, dims:object,
  *           errors:string[], warnings:string[]}}
  */
-export function buildRosetta(wasm, user) {
+export function buildRosette(wasm, user) {
   const M = wasm.Manifold;
   const CS = wasm.CrossSection;
   const p = normalizeParams(user);

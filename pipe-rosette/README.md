@@ -1,9 +1,9 @@
-# Rosetta Generator
+# Pipe Rosette Generator
 
-**Open the tool:** https://andrea-cirillo.github.io/acwing-mw-tools/rosetta/
+**Open the tool:** https://andrea-cirillo.github.io/acwing-mw-tools/pipe-rosette/
 
 Browser generator for the ACwing split pipe rosette (MakerWorld model
-"Rosetta copritubo 16 mm").
+"Rosetta copritubo 16 mm", in English "Pipe rosette 16 mm").
 People set the pipe diameter, base, height, hole offset, petal lip and locks,
 see the part in 3D and download a watertight STL or 3MF. English and Italian.
 Nothing is uploaded: the CAD kernel runs in the browser as WebAssembly.
@@ -55,23 +55,23 @@ as a link (`#pipeD=22&baseD=70`).
 
 | File | Role |
 |---|---|
-| `index.html` | page layout and styles |
+| `index.html`, `style.css` | page layout and styles (shared part in `../assets/acwing.css`) |
 | `app.js` | parameter sheet, 3D preview (three.js), downloads, EN/IT text |
-| `rosetta.js` | geometry only, no DOM: `buildRosetta(wasm, params)`; also runs in Node |
+| `rosette.js` | geometry only, no DOM: `buildRosette(wasm, params)`; also runs in Node |
 | `export.js` | binary STL and 3MF writer (stored zip, no dependencies) |
 | `gc.js` | frees manifold WASM objects after each rebuild |
 | `vendor/` | pinned copies of three.js r170 (MIT) and manifold-3d 3.5.5 (Apache-2.0), see the licence files |
 
 Libraries are vendored on purpose: the page works without third-party CDNs
-and keeps working if they change. Only the web fonts come from Google Fonts.
+and keeps working if they change.
 
 ## Regression check (Node)
 
 ```
 npm i manifold-3d@3.5.5
 node -e "import('manifold-3d').then(async ({default:M})=>{const w=await M();w.setup();
-const {buildRosetta}=await import('./rosetta/rosetta.js');
-const r=buildRosetta(w,{});console.log(r.manifold.status(),r.manifold.volume().toFixed(0),r.errors);})"
+const {buildRosette}=await import('./pipe-rosette/rosette.js');
+const r=buildRosette(w,{});console.log(r.manifold.status(),r.manifold.volume().toFixed(0),r.errors);})"
 ```
 
 Expected: `NoError 3700 []` (original STL: 3654 mm³).
