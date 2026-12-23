@@ -4,7 +4,7 @@
 
 Print Doctor Tuner turns the caliper readings and visual checks of the **Print Doctor** calibration plate into a better Bambu Studio process preset. It works with both plate sizes, v1 and Mini.
 
-It is a single HTML page that runs entirely in your browser: what you enter and the files you load never leave your computer (only the web fonts are fetched from Google Fonts). No account. English and Italian.
+It runs entirely in your browser: what you enter and the files you load never leave your computer. No account. English and Italian.
 
 ## How it works
 
@@ -47,7 +47,10 @@ These values are a starting point, not a recipe: measure your own plate.
 
 ## Files
 
-- `index.html`: the whole tool (HTML, CSS and JavaScript in one file, logo embedded). Save it and open it locally to use it offline; the fonts fall back to system fonts without a connection.
+- `index.html`: page, texts and rules (no dependencies).
+- `style.css`: page styles; the shared part is `../assets/acwing.css`.
+
+To use it offline, download the whole repository and open `print-doctor/index.html`.
 
 ## Full guide
 

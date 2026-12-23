@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipe Rosette Generator | ACwing</title>
+<meta name="description" content="Make a split pipe rosette (escutcheon) for any heating pipe: set pipe and base size, check it in 3D, download a print-ready STL or 3MF. Free, runs in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Pipe Rosette Generator">
+<meta property="og:description" content="Make a split pipe rosette (escutcheon) for any heating pipe: set pipe and base size, check it in 3D, download a print-ready STL or 3MF. Free, runs in your browser.">
+<meta property="og:url" content="https://andrea-cirillo.github.io/acwing-mw-tools/pipe-rosette/">
+<meta property="og:image" content="https://andrea-cirillo.github.io/acwing-mw-tools/assets/og-pipe-rosette.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="preload" href="../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/acwing.css">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/": "./vendor/addons/"
+} }
+</script>
+<link rel="modulepreload" href="./vendor/three.module.min.js">
+<link rel="modulepreload" href="./vendor/manifold.js">
+</head>
+<body>
+<header class="bar">
+  <a class="mark" href="../" aria-label="ACwing tools"><span class="logo"></span></a>
+  <nav class="nav" aria-label="Tools">
+    <a href="../pipe-rosette/" aria-current="page" data-i="navRosette">Pipe Rosette Generator</a>
+    <a href="../print-doctor/">Print Doctor Tuner</a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-label="English">EN</button>
+    <button type="button" data-lang="it" aria-label="Italiano">IT</button>
+  </div>
+</header>
+
+<main class="bench">
+  <section class="stage" id="view" aria-label="Preview" data-ia="preview">
+    <canvas id="cv" aria-label="3D preview" data-ia="canvas"></canvas>
+    <div id="dimLabels" aria-hidden="true"></div>
+    <div class="tools">
+      <button type="button" id="btnPipe" aria-pressed="true" data-i="pipe">Pipe</button>
+      <button type="button" id="btnCut" aria-pressed="false" data-i="cut">Cut view</button>
+      <button type="button" id="btnFit" data-i="fit">Reset view</button>
+      <span class="busy" id="busy" data-i="busy">Updating…</span>
+    </div>
+    <div class="under">
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="strip" id="strip">
+        <dl class="specs" id="kpis"></dl>
+        <p class="hint" data-i="hint"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" aria-label="Parameters" data-ia="params">
+    <h1 data-i="title">Pipe Rosette Generator</h1>
+    <p class="lead" data-i="intro">A split rosette that covers the rough hole around a heating pipe, fitted without disconnecting anything. Set your pipe and base, check it in 3D, download the file.</p>
+    <form id="form" autocomplete="off" onsubmit="return false"></form>
+    <p class="more"><button type="button" class="link" id="share" data-i="share">Copy a link to this rosette</button>
+    <button type="button" class="link" id="reset" data-i="reset">Back to the original 16 mm model</button></p>
+    <div class="actions">
+      <button type="button" class="btn pri" id="dlStl" data-i="dlStl">Download STL</button>
+      <button type="button" class="btn" id="dl3mf" data-i="dl3mf">Download 3MF</button>
+    </div>
+  </section>
+</main>
+
+<section class="guide">
+  <div>
+    <h2 data-i="hFit">Fitting</h2>
+    <ol>
+      <li data-i="fit1">Open the slit and pass the pipe through it.</li>
+      <li data-i="fit2">Near the top, overlap the flaps slightly and press the dovetail tab into its seat: it clicks.</li>
+      <li data-i="fit3">Close the base: the hook clicks behind its catch.</li>
+      <li data-i="fit4">Slide the rosette against the wall.</li>
+    </ol>
+    <p class="note" data-i="fit5">To remove it, push the hook towards the centre with a thin flat screwdriver, from the base, on the slit side.</p>
+  </div>
+  <div>
+    <h2 data-i="hPrint">Printing</h2>
+    <ul>
+      <li data-i="pr1">PETG: tough and flexible. PLA is brittle and may crack when you open it.</li>
+      <li data-i="pr2">Print it on its base. Tree supports from the build plate only, under the inner curve.</li>
+      <li data-i="pr3">Put a small support blocker over the snap hook (slit side of the base).</li>
+      <li data-i="pr4">Check the slicer preview: the slit and the gaps around hook and dovetail must stay open.</li>
+    </ul>
+  </div>
+</section>
+
+<footer class="foot">
+  <span data-i="foot"></span>
+  <a href="../" data-i="more">More ACwing tools</a>
+</footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

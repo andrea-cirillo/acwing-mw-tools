@@ -1,17 +1,19 @@
 /**
  * @file app.js
- * @brief Rosetta Generator UI: parameter sheet, 3D preview, downloads, EN/IT.
+ * @brief Pipe Rosette Generator UI: parameter sheet, 3D preview, downloads, EN/IT.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import Module from './vendor/manifold.js';
-import { DEFAULTS, buildRosetta, edgeDistRange } from './rosetta.js';
+import { DEFAULTS, buildRosette, edgeDistRange } from './rosette.js';
 import { meshToStl, meshTo3mf } from './export.js';
 import { installGc, cleanup } from './gc.js';
 
 const PETG_DENSITY = 1.27;   /* g/cm3 */
 const DEBOUNCE_MS = 180;
+const PLATE_MM = 256;        /* Bambu Lab A1 plate */
+const OPEN_GROUPS = ['gPipe', 'gSize'];
 
 /* ------------------------------------------------------------------ */
 /* Text                                                               */
@@ -19,14 +21,15 @@ const DEBOUNCE_MS = 180;
 
 const TEXT = {
   en: {
-    title: 'Rosetta Generator', busy: 'Updating…', cut: 'Cut view', fit: 'Reset view',
-    intro: 'A split rosette that covers the rough hole around a heating pipe, fitted without disconnecting anything. Set your pipe and base, check it in 3D, download the file.',
-    hint: 'Drag to turn, scroll or pinch to zoom. The slit side goes towards the wall.',
-    dlStl: 'Download STL', dl3mf: 'Download 3MF', share: 'Copy link', copied: 'Link copied',
+    title: 'Pipe Rosette Generator', navRosette: 'Pipe Rosette Generator', busy: 'Updating…', pipe: 'Pipe', cut: 'Cut view',
+    preview: 'Preview', canvas: '3D preview of the rosette', params: 'Measurements', fit: 'Reset view',
+    intro: 'A split rosette (escutcheon) that covers the rough hole around a heating pipe, fitted without disconnecting anything. Set your pipe and base, check it in 3D, download the file.',
+    hint: 'Drag to turn, scroll or pinch to zoom. Turn the slit towards the skirting board or corner, where it stays hidden.',
+    dlStl: 'Download STL', dl3mf: 'Download 3MF', share: 'Copy a link to this rosette', copied: 'Link copied',
     reset: 'Back to the original 16 mm model',
-    gPipe: 'Pipe', gSize: 'Size and position', gShape: 'Shape', gLip: 'Petal lip', gLock: 'Slit and locks', gOut: 'Mesh quality',
+    gPipe: 'Pipe', gSize: 'Size and position', gShape: 'Shape', gLip: 'Petals', gLock: 'Slit and locks', gOut: 'Mesh quality',
     pipeD: ['Pipe diameter', 'Measure the pipe right where it leaves the wall.'],
-    fitClear: ['Lip clearance', 'Added to the pipe diameter. 0.8 slides on easily; less grips tighter.'],
+    fitClear: ['Clearance around the pipe', 'Added to the pipe diameter. 0.8 mm slides easily; less grips tighter.'],
     baseD: ['Base diameter', 'Large enough to cover the hole in the wall.'],
     height: ['Height', 'From the wall to the top of the collar.'],
     edgeDist: ['Opening to base edge', 'On the slit side. Smaller moves the pipe towards the edge, for pipes close to a skirting board or corner.'],
@@ -41,7 +44,7 @@ const TEXT = {
     hook: ['Snap hook in the base', 'Keeps the base closed.'],
     dovetail: ['Dovetail lock near the top', 'Stops the collar from spreading.'],
     q: ['Draft', 'Normal', 'Fine'],
-    kTop: 'top opening', kLip: 'petal lip', kOff: 'pipe offset', kMass: 'PETG, approx.', kSize: 'base × height',
+    kTop: 'top opening', kLip: 'between petals', kOff: 'pipe offset', kMass: 'PETG, approx.', kSize: 'base × height',
     errors: {
       baseTooSmall: 'The base is too small for this pipe: make the base larger or the pipe smaller.',
       tooShort: 'The height is too low compared with the base rim.',
@@ -50,7 +53,8 @@ const TEXT = {
       baseAngleRange: 'Slope at the base: use 15° to 45°.',
       topAngleRange: 'Slope at the top: use 55° to 88°.',
       anglesClose: 'The top slope must be at least 15° steeper than the base slope.',
-      lipNoRoom: 'The petal lip cannot join the shell: make the rosette taller or the petals shorter.',
+      lipNoRoom: 'The petals cannot join the shell: make the rosette taller or the petals shorter.',
+      noGl: 'Your browser has 3D graphics (WebGL) switched off, so there is no preview. Downloads still work.',
       engine: 'The 3D engine failed to load. Reload the page or try another browser.'
     },
     warnings: {
@@ -74,29 +78,30 @@ const TEXT = {
     more: 'More ACwing tools'
   },
   it: {
-    title: 'Generatore Rosetta', busy: 'Aggiorno…', cut: 'Sezione', fit: 'Vista iniziale',
-    intro: 'Una rosetta apribile che copre il foro intorno al tubo del termosifone, montata senza smontare nulla. Imposta tubo e base, controllala in 3D, scarica il file.',
-    hint: 'Trascina per ruotare, rotella o pizzico per lo zoom. Il lato del taglio va verso il muro.',
-    dlStl: 'Scarica STL', dl3mf: 'Scarica 3MF', share: 'Copia link', copied: 'Link copiato',
+    title: 'Generatore di rosette copritubo', navRosette: 'Rosette copritubo', busy: 'Aggiorno…', pipe: 'Tubo', cut: 'Sezione',
+    preview: 'Anteprima', canvas: 'Anteprima 3D della rosetta', params: 'Misure', fit: 'Vista iniziale',
+    intro: 'Una rosetta apribile che copre il foro irregolare intorno al tubo del termosifone e si monta senza smontare nulla. Imposta le misure di tubo e base, controllala in 3D e scarica il file.',
+    hint: 'Trascina per ruotare, rotella o due dita per lo zoom. Gira il taglio verso il battiscopa o l\'angolo, dove resta nascosto.',
+    dlStl: 'Scarica STL', dl3mf: 'Scarica 3MF', share: 'Copia il link a questa rosetta', copied: 'Link copiato',
     reset: 'Torna al modello originale da 16 mm',
-    gPipe: 'Tubo', gSize: 'Misure e posizione', gShape: 'Forma', gLip: 'Labbro a petali', gLock: 'Taglio e chiusure', gOut: 'Qualità mesh',
-    pipeD: ['Diametro tubo', 'Misura il tubo proprio dove esce dal muro.'],
-    fitClear: ['Gioco del labbro', 'Si somma al diametro del tubo. 0,8 scorre bene; meno stringe di più.'],
-    baseD: ['Diametro base', 'Abbastanza grande da coprire il foro nel muro.'],
+    gPipe: 'Tubo', gSize: 'Misure e posizione', gShape: 'Forma', gLip: 'Petali', gLock: 'Taglio e chiusure', gOut: 'Qualità della mesh',
+    pipeD: ['Diametro del tubo', 'Misura il tubo nel punto in cui esce dal muro.'],
+    fitClear: ['Gioco intorno al tubo', 'Si somma al diametro del tubo. Con 0,8 mm scorre bene; con meno stringe di più.'],
+    baseD: ['Diametro della base', 'Abbastanza grande da coprire il foro nel muro.'],
     height: ['Altezza', 'Dal muro alla cima del collare.'],
-    edgeDist: ['Bocca dal bordo base', 'Sul lato del taglio. Meno sposta il tubo verso il bordo, per tubi vicini al battiscopa o a un angolo.'],
+    edgeDist: ['Distanza tra bocca e bordo', 'Sul lato del taglio. Riducila per spostare il tubo verso il bordo, se esce vicino al battiscopa o a un angolo.'],
     centre: 'Centra il foro',
-    wall: ['Spessore parete', '1 mm si apre senza crepe in PETG.'],
-    skirtH: ['Altezza bordo base', 'Bordo verticale contro il muro; ospita anche il gancio.'],
-    baseAngle: ['Pendenza alla base', 'Meno è più piatta contro il muro.'],
-    topAngle: ['Pendenza in cima', 'Più alta rende il collare più alto e snello.'],
+    wall: ['Spessore della parete', 'In PETG, 1 mm si apre senza creparsi.'],
+    skirtH: ['Altezza del bordo', 'Bordo verticale contro il muro; ospita anche il gancio.'],
+    baseAngle: ['Pendenza alla base', 'Più bassa: rosetta più piatta vicino al muro.'],
+    topAngle: ['Pendenza in cima', 'Più alta: collare più slanciato.'],
     petals: ['Petali', 'Linguette flessibili che centrano il tubo. 0 = collare liscio.'],
-    petalH: ['Altezza petali', ''], petalT: ['Spessore petali', ''],
-    slitW: ['Larghezza taglio', ''], lockClear: ['Gioco chiusure', 'Spazio intorno a gancio e coda di rondine. Aumentalo se in stampa si saldano.'],
+    petalH: ['Altezza dei petali', ''], petalT: ['Spessore dei petali', ''],
+    slitW: ['Larghezza del taglio', ''], lockClear: ['Gioco delle chiusure', 'Spazio intorno a gancio e coda di rondine. Aumentalo se in stampa si saldano.'],
     hook: ['Gancio a scatto nella base', 'Tiene chiusa la base.'],
-    dovetail: ['Coda di rondine vicino alla bocca', 'Impedisce al collare di allargarsi.'],
+    dovetail: ['Incastro a coda di rondine vicino alla bocca', 'Impedisce al collare di allargarsi.'],
     q: ['Bozza', 'Normale', 'Fine'],
-    kTop: 'bocca', kLip: 'labbro petali', kOff: 'spostamento tubo', kMass: 'PETG, circa', kSize: 'base × altezza',
+    kTop: 'bocca', kLip: 'tra i petali', kOff: 'spostamento tubo', kMass: 'PETG, circa', kSize: 'base × altezza',
     errors: {
       baseTooSmall: 'La base è troppo piccola per questo tubo: allarga la base o riduci il tubo.',
       tooShort: "L'altezza è troppo bassa rispetto al bordo della base.",
@@ -105,7 +110,8 @@ const TEXT = {
       baseAngleRange: 'Pendenza alla base: usa da 15° a 45°.',
       topAngleRange: 'Pendenza in cima: usa da 55° a 88°.',
       anglesClose: 'La pendenza in cima deve superare di almeno 15° quella alla base.',
-      lipNoRoom: 'Il labbro a petali non si collega al guscio: alza la rosetta o accorcia i petali.',
+      lipNoRoom: 'I petali non si collegano al guscio: alza la rosetta o accorcia i petali.',
+      noGl: 'Il browser ha la grafica 3D (WebGL) disattivata: niente anteprima, ma i download funzionano.',
       engine: 'Il motore 3D non si è caricato. Ricarica la pagina o prova un altro browser.'
     },
     warnings: {
@@ -117,15 +123,15 @@ const TEXT = {
     },
     hFit: 'Montaggio', hPrint: 'Stampa',
     fit1: 'Apri il taglio e passa il tubo.',
-    fit2: 'Vicino alla bocca sovrapponi leggermente i lembi e premi il tenone nella sede: entra con uno scatto.',
+    fit2: 'Vicino alla bocca sovrapponi leggermente i lembi e premi la linguetta a coda di rondine nella sede: entra con uno scatto.',
     fit3: 'Chiudi la base: il gancio scatta dietro il dentino.',
     fit4: 'Fai scorrere la rosetta fino al muro.',
     fit5: 'Per toglierla, spingi il gancio verso il centro con un cacciavite piatto sottile, dalla base, sul lato del taglio.',
     pr1: 'PETG: resistente e flessibile. Il PLA è fragile e può creparsi quando la apri.',
     pr2: 'Stampa appoggiata sulla base. Supporti ad albero solo dal piatto, sotto la curva interna.',
-    pr3: 'Metti un piccolo blocco supporti sopra il gancio (lato del taglio della base).',
+    pr3: 'Aggiungi un piccolo blocca-supporti sopra il gancio (alla base, sul lato del taglio).',
     pr4: "Controlla l'anteprima dello slicer: il taglio e i giochi intorno a gancio e coda di rondine devono restare aperti.",
-    foot: 'Tutto gira nel browser; non viene caricato nulla. Modello e generatore © 2026 Andrea Cirillo (ACwing).',
+    foot: 'Tutto gira nel tuo browser: nessun dato viene inviato. Modello e generatore © 2026 Andrea Cirillo (ACwing).',
     more: 'Altri strumenti ACwing'
   }
 };
@@ -225,7 +231,11 @@ function numberRow(f) {
     el('label', { for: id, id: `${id}-l` }),
     el('span', { class: 'num' }, num, el('u', { text: f.unit })),
     rng, el('small'));
-  const onInput = (src) => { setParam(f.k, Number(src.value), src); };
+  const onInput = (src) => {
+    if (src.value === '') { syncForm(null); return; }
+    const v = Math.min(Math.max(Number(src.value), Number(src.min)), Number(src.max));
+    setParam(f.k, v, src === rng ? src : null);
+  };
   num.addEventListener('change', () => onInput(num));
   rng.addEventListener('input', () => onInput(rng));
   if (f.k === 'edgeDist') {
@@ -264,11 +274,14 @@ function segRow(f) {
 function buildForm() {
   const form = $('form');
   for (const g of GROUPS) {
-    const fs = el('fieldset', {}, el('legend', { 'data-g': g.id }));
+    const changed = g.fields.some((f) => state.params[f.k] !== DEFAULTS[f.k]);
+    const box = el('div', { class: 'in' });
     for (const f of g.fields) {
-      if (f.bool) { fs.append(boolRow(f)); } else if (f.seg) { fs.append(segRow(f)); } else { fs.append(numberRow(f)); }
+      if (f.bool) { box.append(boolRow(f)); } else if (f.seg) { box.append(segRow(f)); } else { box.append(numberRow(f)); }
     }
-    form.append(fs);
+    const group = el('details', { class: 'group' }, el('summary', { 'data-g': g.id }), box);
+    group.open = OPEN_GROUPS.includes(g.id) || changed;
+    form.append(group);
   }
 }
 
@@ -294,6 +307,7 @@ function syncForm(src) {
       }
       if (num !== src) { num.value = Number(v).toFixed(decimals(f.step)); }
       if (rng !== src) { rng.value = v; }
+      rng.style.setProperty('--p', `${100 * (v - rng.min) / Math.max(rng.max - rng.min, 1e-6)}%`);
     }
   }
 }
@@ -303,7 +317,7 @@ function syncForm(src) {
  */
 function labelForm() {
   const t = tx();
-  document.querySelectorAll('legend[data-g]').forEach((l) => { l.textContent = t[l.dataset.g]; });
+  document.querySelectorAll('summary[data-g]').forEach((l) => { l.textContent = t[l.dataset.g]; });
   document.querySelectorAll('.row[data-k]').forEach((r) => {
     const [label, help] = t[r.dataset.k];
     r.querySelector('label').textContent = label;
@@ -373,35 +387,118 @@ function readHash() {
 /* ------------------------------------------------------------------ */
 
 /**
- * @brief Create renderer, scene, camera, lights and plate.
+ * @brief Speckled texture of a textured PEI plate with a 10 mm grid.
+ */
+function plateTexture() {
+  const px = 1024;
+  const c = document.createElement('canvas');
+  c.width = px; c.height = px;
+  const g = c.getContext('2d');
+  g.fillStyle = '#3a4146';
+  g.fillRect(0, 0, px, px);
+  for (let i = 0; i < 26000; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.14)';
+    g.fillRect(Math.random() * px, Math.random() * px, 1.6, 1.6);
+  }
+  const mm = px / PLATE_MM;
+  for (let k = 8; k <= PLATE_MM - 8; k += 10) {
+    g.fillStyle = 'rgba(255,255,255,.10)';
+    g.fillRect(k * mm, 0, 1.5, px);
+    g.fillRect(0, k * mm, px, 1.5);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * @brief Add lights and the print plate to a scene.
+ */
+function addPlateAndLights(scene) {
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x6d777d, 1.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.3);
+  sun.position.set(-90, -110, 190);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 500 });
+  sun.shadow.radius = 5;
+  sun.shadow.normalBias = 0.4;
+  scene.add(sun);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(PLATE_MM, PLATE_MM),
+    new THREE.MeshStandardMaterial({ map: plateTexture(), roughness: 0.95 }));
+  plate.position.z = -0.05;
+  plate.receiveShadow = true;
+  scene.add(plate);
+}
+
+/**
+ * @brief Create renderer, scene, camera, plate, pipe and dimension lines.
  */
 function initView() {
   const canvas = $('cv');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.localClippingEnabled = true;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(35, 4 / 3, 1, 2000);
+  const camera = new THREE.PerspectiveCamera(30, 4 / 3, 1, 2000);
   camera.up.set(0, 0, 1);
   const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8899a0, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.8);
-  sun.position.set(-60, -90, 140);
-  scene.add(sun);
-  const grid = new THREE.GridHelper(200, 20, 0x9fb0bb, 0xc9d6dd);
-  grid.rotation.x = Math.PI / 2;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.5;
-  scene.add(grid);
+  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.minDistance = 40;
+  controls.maxDistance = 700;
+  addPlateAndLights(scene);
   const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  const material = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.55, metalness: 0, side: THREE.DoubleSide });
+  const material = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6, metalness: 0, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
-  scene.add(mesh);
-  state.view = { renderer, scene, camera, controls, mesh, material, clip, grid, framed: false };
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  const pipe = new THREE.Mesh(new THREE.BufferGeometry(),
+    new THREE.MeshStandardMaterial({ color: 0xe3a274, roughness: 0.42, metalness: 0.12 }));
+  pipe.castShadow = true;
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf2f5f6 }));
+  scene.add(mesh, pipe, lines);
+  const labels = ['base', 'height', 'pipe'].map((k) => {
+    const node = el('span', { class: 'dim', 'data-dim': k });
+    $('dimLabels').append(node);
+    return { node, at: new THREE.Vector3() };
+  });
+  state.view = { renderer, scene, camera, controls, mesh, material, clip, pipe, lines, labels, framed: false, queued: false };
+  controls.addEventListener('change', requestRender);
   new ResizeObserver(resizeView).observe($('view'));
   resizeView();
-  renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+}
+
+/**
+ * @brief Draw one frame soon; nothing runs while the view is still.
+ */
+function requestRender() {
+  const v = state.view;
+  if (!v || v.queued) { return; }
+  v.queued = true;
+  requestAnimationFrame(() => {
+    v.queued = false;
+    v.renderer.render(v.scene, v.camera);
+    placeLabels();
+  });
+}
+
+/**
+ * @brief Move the dimension labels to their projected positions.
+ */
+function placeLabels() {
+  const v = state.view;
+  const w = v.width;
+  const h = v.height;
+  const p = new THREE.Vector3();
+  for (const { node, at } of v.labels) {
+    p.copy(at).project(v.camera);
+    const visible = !node.hidden && p.z < 1;
+    node.style.visibility = visible ? 'visible' : 'hidden';
+    node.style.transform = `translate(${((p.x + 1) / 2 * w).toFixed(1)}px,${((1 - p.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`;
+  }
 }
 
 /**
@@ -410,9 +507,15 @@ function initView() {
 function resizeView() {
   const v = state.view;
   const box = $('view').getBoundingClientRect();
-  v.renderer.setSize(box.width, box.height, false);
-  v.camera.aspect = box.width / Math.max(box.height, 1);
+  v.width = box.width;
+  v.height = Math.max(box.height, 1);
+  v.renderer.setSize(v.width, v.height, false);
+  v.camera.aspect = v.width / v.height;
+  /* Keep the part centred in the area above the figures strip. */
+  const strip = $('strip').offsetHeight;
+  v.camera.setViewOffset(v.width, v.height, 0, strip / 2, v.width, v.height);
   v.camera.updateProjectionMatrix();
+  requestRender();
 }
 
 /**
@@ -421,18 +524,75 @@ function resizeView() {
 function frameView() {
   const v = state.view;
   const d = state.dims;
-  if (!d) { return; }
-  const size = Math.max(d.R * 2, d.H);
-  v.controls.target.set(0, 0, d.H * 0.35);
-  v.camera.position.set(size * 1.2, -size * 1.5, size * 1.1);
-  v.grid.scale.setScalar(Math.max(1, d.R / 50));
+  if (!v || !d) { return; }
+  const size = Math.max(d.R * 2, d.H * 1.6) * Math.max(1, 1.25 / v.camera.aspect);
+  v.controls.target.set(0, 0, d.H * 0.7);
+  v.camera.position.set(size * 1.2, -size * 2.3, d.H * 0.6 + size * 1.45);
   v.controls.update();
+  requestRender();
+}
+
+/**
+ * @brief Redraw the pipe and the three dimension lines (base, height, pipe).
+ */
+function updateDims() {
+  const v = state.view;
+  const d = state.dims;
+  if (!v || !d) { return; }
+  /* No valid part: fade the last one and hide its dimensions. */
+  const valid = Boolean(state.mesh);
+  const pipeOn = valid && $('btnPipe').getAttribute('aria-pressed') === 'true';
+  v.material.transparent = !valid;
+  v.material.opacity = valid ? 1 : 0.25;
+  v.material.needsUpdate = true;
+  v.lines.visible = valid;
+  v.pipe.visible = pipeOn;
+  for (const l of v.labels) { l.node.hidden = !valid; }
+  if (!valid) { requestRender(); return; }
+  const rPipe = state.params.pipeD / 2;
+  const top = d.H + Math.max(22, d.H * 0.9);
+  v.pipe.geometry.dispose();
+  v.pipe.geometry = new THREE.CylinderGeometry(rPipe, rPipe, top, 72).rotateX(Math.PI / 2).translate(d.e, 0, top / 2);
+  const k = Math.max(d.R / 30, 1);   /* keep offsets readable on large parts */
+  const off = 7 * k;
+  const yb = -d.R - off;
+  const xh = -d.R - off;
+  const tick = 2 * k;
+  const seg = [
+    [-d.R, 0, 0.1, -d.R, yb - tick, 0.1], [d.R, 0, 0.1, d.R, yb - tick, 0.1], [-d.R, yb, 0.1, d.R, yb, 0.1],
+    [xh, 0, 0, xh, 0, d.H], [xh - tick, 0, d.H, d.e - d.Rt, 0, d.H], [xh - tick, 0, 0.1, -d.R, 0, 0.1]
+  ];
+  const zp = top + 4 * k;
+  if (v.pipe.visible) { seg.push([d.e - rPipe, 0, zp, d.e + rPipe, 0, zp], [d.e - rPipe, 0, zp - tick, d.e - rPipe, 0, zp + tick], [d.e + rPipe, 0, zp - tick, d.e + rPipe, 0, zp + tick]); }
+  v.lines.geometry.dispose();
+  v.lines.geometry = new THREE.BufferGeometry();
+  v.lines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(seg.flat(), 3));
+  const [base, height, pipe] = v.labels;
+  base.at.set(0, yb, 0);
+  height.at.set(xh, 0, d.H / 2);
+  pipe.at.set(d.e, 0, zp + 6 * k);
+  base.node.textContent = `Ø ${fmt(d.R * 2, 1)}`;
+  height.node.textContent = fmt(d.H, 1);
+  pipe.node.textContent = `Ø ${fmt(state.params.pipeD, 1)}`;
+  pipe.node.hidden = !pipeOn;
+  requestRender();
+}
+
+/**
+ * @brief Show or hide the pipe.
+ */
+function togglePipe() {
+  const btn = $('btnPipe');
+  const on = btn.getAttribute('aria-pressed') !== 'true';
+  btn.setAttribute('aria-pressed', String(on));
+  updateDims();
 }
 
 /**
  * @brief Replace the preview geometry with a manifold mesh.
  */
 function showMesh(mesh) {
+  if (!state.view) { return; }
   const g = new THREE.BufferGeometry();
   const pos = new Float32Array(mesh.vertProperties.length / mesh.numProp * 3);
   for (let i = 0, j = 0; i < mesh.vertProperties.length; i += mesh.numProp, j += 3) {
@@ -445,6 +605,7 @@ function showMesh(mesh) {
   state.view.mesh.geometry.dispose();
   state.view.mesh.geometry = shaded;
   if (!state.view.framed) { frameView(); state.view.framed = true; }
+  requestRender();
 }
 
 /**
@@ -454,8 +615,9 @@ function toggleCut() {
   const btn = $('btnCut');
   const on = btn.getAttribute('aria-pressed') !== 'true';
   btn.setAttribute('aria-pressed', String(on));
-  state.view.material.clippingPlanes = on ? [state.view.clip] : [];
-  state.view.material.needsUpdate = true;
+  if (!state.view) { return; }
+  for (const m of [state.view.material, state.view.pipe.material]) { m.clippingPlanes = on ? [state.view.clip] : []; m.needsUpdate = true; }
+  requestRender();
 }
 
 /* ------------------------------------------------------------------ */
@@ -490,7 +652,7 @@ function runBuild() {
   if (!state.wasm) { return; }
   let res = null;
   try {
-    res = buildRosetta(state.wasm, state.params);
+    res = buildRosette(state.wasm, state.params);
     state.dims = res.dims;
     state.volume = res.manifold ? res.manifold.volume() : 0;
     state.mesh = res.manifold ? copyMesh(res.manifold) : null;
@@ -502,8 +664,9 @@ function runBuild() {
     cleanup();
   }
   if (state.mesh) { showMesh(state.mesh); }
-  renderMessages(res.errors, res.warnings);
+  renderMessages(res.errors, state.noGl ? ['noGl', ...res.warnings] : res.warnings);
   renderKpis();
+  updateDims();
   setDownloads(Boolean(state.mesh) && res.errors.length === 0);
   $('busy').classList.remove('on');
 }
@@ -516,7 +679,7 @@ function renderMessages(errors, warnings) {
   const box = $('msgs');
   box.replaceChildren();
   for (const e of errors) { box.append(el('div', { class: 'msg err', text: t.errors[e] || e })); }
-  for (const w of warnings) { box.append(el('div', { class: 'msg', text: t.warnings[w] || w })); }
+  for (const w of warnings) { box.append(el('div', { class: 'msg', text: t.warnings[w] || t.errors[w] || w })); }
   state.lastMsgs = { errors, warnings };
 }
 
@@ -536,7 +699,7 @@ function renderKpis() {
     [`${fmt(d.R * 2, 0)} × ${fmt(d.H, 1)}`, t.kSize]
   ];
   if (state.mesh) { items.push([`${fmt(state.volume / 1000 * PETG_DENSITY, 1)} g`, t.kMass]); }
-  for (const [v, l] of items) { box.append(el('div', { class: 'kpi' }, el('b', { text: v }), el('span', { text: l }))); }
+  for (const [v, l] of items) { box.append(el('div', {}, el('dt', { text: l }), el('dd', { text: v }))); }
 }
 
 /**
@@ -557,7 +720,7 @@ function setDownloads(ok) {
 function fileStem() {
   const p = state.params;
   const n = (v) => String(+Number(v).toFixed(1)).replace('.', 'p');
-  return `Rosetta_D${n(p.pipeD)}_B${n(p.baseD)}_H${n(p.height)}`;
+  return `Pipe_Rosette_D${n(p.pipeD)}_B${n(p.baseD)}_H${n(p.height)}`;
 }
 
 /**
@@ -614,10 +777,12 @@ function setLang(lang) {
   document.querySelectorAll('[data-lang]').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
   });
-  document.title = `${t.title} · ACwing`;
+  document.querySelectorAll('[data-ia]').forEach((n) => { n.setAttribute('aria-label', t[n.dataset.ia]); });
+  document.title = `${t.title} | ACwing`;
   labelForm();
   if (state.lastMsgs) { renderMessages(state.lastMsgs.errors, state.lastMsgs.warnings); }
   renderKpis();
+  updateDims();
 }
 
 /* ------------------------------------------------------------------ */
@@ -628,18 +793,19 @@ function setLang(lang) {
  * @brief Wire buttons and start the engine.
  */
 async function main() {
-  buildForm();
   readHash();
+  buildForm();
   syncForm(null);
   setLang(initialLang());
   setDownloads(false);
-  initView();
+  try { initView(); } catch (err) { console.error(err); state.noGl = true; }
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  $('btnPipe').addEventListener('click', togglePipe);
   $('btnCut').addEventListener('click', toggleCut);
   $('btnFit').addEventListener('click', frameView);
   $('share').addEventListener('click', shareLink);
   $('reset').addEventListener('click', () => {
-    state.params = { ...DEFAULTS }; syncForm(null); writeHash(); state.view.framed = false; scheduleBuild();
+    state.params = { ...DEFAULTS }; syncForm(null); writeHash(); if (state.view) { state.view.framed = false; } scheduleBuild();
   });
   $('dlStl').addEventListener('click', () => {
     if (state.mesh) { saveBlob(new Blob([meshToStl(state.mesh, `ACwing ${fileStem()}`)], { type: 'model/stl' }), `${fileStem()}.stl`); }
